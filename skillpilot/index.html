@@ -1,0 +1,773 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>SKILL PILOT — Personalized Learning Copilot</title>
+<style>
+  /* --- Clean, modern demo UI --- */
+  :root{
+    --bg: #f6f8fb;
+    --card: #ffffff;
+    --muted: #6b7280;
+    --accent: #2563eb;
+    --success: #16a34a;
+    --danger: #ef4444;
+    --glass: rgba(255,255,255,0.7);
+    font-family: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%;margin:0;background:linear-gradient(180deg,#eef2ff 0%,var(--bg) 100%);color:#0f172a}
+  .wrap{max-width:1100px;margin:28px auto;padding:20px}
+  header{display:flex;align-items:center;justify-content:space-between;margin-bottom:18px}
+  h1{font-size:20px;margin:0}
+  p.lead{margin:4px 0 0;color:var(--muted);font-size:13px}
+  .card{background:var(--card);border-radius:12px;padding:18px;box-shadow:0 6px 20px rgba(18,38,70,0.06);margin-bottom:16px}
+  .grid{display:grid;gap:12px}
+  .two-cols{grid-template-columns: 360px 1fr;}
+  .btn{display:inline-block;padding:8px 12px;border-radius:8px;background:var(--accent);color:white;text-decoration:none;cursor:pointer;border:none}
+  .btn.ghost{background:transparent;color:var(--accent);border:1px solid rgba(37,99,235,0.18)}
+  .muted{color:var(--muted);font-size:13px}
+  .plan-list{max-height:520px;overflow:auto;padding-right:6px}
+  .day{border-radius:10px;padding:12px;margin-bottom:8px;background:linear-gradient(180deg,#fff,#fcfdff);display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+  .day h3{margin:0;font-size:15px}
+  .small{font-size:13px;color:var(--muted)}
+  .progress{height:10px;background:#e6eefc;border-radius:999px;overflow:hidden}
+  .progress > i{display:block;height:100%;background:linear-gradient(90deg,var(--accent),#7dd3fc);width:0%}
+  .content-links a{display:inline-block;margin-right:10px;margin-top:6px;font-size:13px;color:var(--accent);text-decoration:none}
+  .input, textarea{width:100%;padding:8px;border-radius:8px;border:1px solid #e6eefc;background:#fff;font-size:14px}
+  textarea{min-height:72px;resize:vertical}
+  .log{font-family:monospace;font-size:12px;color:#0f172a;background:#f8fafc;padding:8px;border-radius:8px;max-height:160px;overflow:auto}
+  footer{margin-top:12px;text-align:center;color:var(--muted);font-size:13px}
+  .meta{display:flex;gap:10px;align-items:center}
+  .badge{background:linear-gradient(90deg,#a78bfa,#60a5fa);color:white;padding:6px 10px;border-radius:999px;font-size:13px}
+  .center{display:flex;align-items:center;gap:10px}
+  nav { display:flex; gap:8px; margin-bottom:14px; }
+  nav a { text-decoration:none; padding:8px 12px; border-radius:8px; background:transparent; color:var(--accent); border:1px solid rgba(37,99,235,0.08);}
+  nav a.active { background:var(--accent); color:white; border: none; }
+  .hidden{display:none}
+  .topics { display:flex; gap:12px; flex-wrap:wrap; margin-top:12px; }
+  .topic-card { width:48%; padding:12px; border-radius:10px; background:linear-gradient(180deg,#fff,#fbfdff); cursor:pointer; border:1px solid #eef6ff;}
+  .topic-card:hover { transform:translateY(-4px); box-shadow:0 8px 20px rgba(37,99,235,0.06); }
+  canvas { width:100%; height:160px; background:#fff; border-radius:8px; display:block; }
+  /* responsive */
+  @media (max-width:900px){.two-cols{grid-template-columns:1fr} .card{padding:12px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <h1>SKILL PILOT</h1>
+      <p class="lead">Personalized Learning Copilot — adaptive 30-day pathways</p>
+    </div>
+    <div class="meta">
+      <div id="userNameDisplay" class="muted">Guest</div>
+      <div class="badge" id="statusBadge">Not started</div>
+    </div>
+  </header>
+
+  <!-- Simple nav to switch pages (hash routing) -->
+  <nav>
+    <a href="#/menu" id="navMenu">Menu</a>
+    <a href="#/quiz" id="navQuiz">Quiz</a>
+    <a href="#/plan" id="navPlan">30-Day Syllabus</a>
+    <a href="#/credit" id="navCredit">Credit</a>
+  </nav>
+
+  <!-- ====== MENU PAGE ====== -->
+  <div id="menuView" class="card page">
+    <h2 style="margin-top:0">Choose a Topic</h2>
+    <p class="muted">Select one subject to generate a tailored intake quiz and a 30-day syllabus.</p>
+
+    <!-- example illustration from uploaded assets (local file path) -->
+    <div style="display:flex;gap:12px;align-items:center;margin-top:12px">
+      <img src="/mnt/data/A_flat-style_digital_illustration_features_a_young.png" alt="illustration" style="width:120px;height:120px;object-fit:cover;border-radius:10px;border:1px solid #eef2ff"/>
+      <div>
+        <div class="small">Welcome to SKILL PILOT</div>
+        <h3 style="margin:6px 0 0">Personalized 30-day pathways</h3>
+        <div class="small" style="margin-top:6px">Pick a topic below to begin.</div>
+      </div>
+    </div>
+
+    <div class="topics">
+      <div class="topic-card" data-topic="Calculus"> 
+        <strong>Calculus</strong>
+        <div class="small">Limits, derivatives, integrals, series</div>
+      </div>
+      <div class="topic-card" data-topic="Thermodynamics"> 
+        <strong>Thermodynamics</strong>
+        <div class="small">Laws, heat transfer, processes, cycles</div>
+      </div>
+      <div class="topic-card" data-topic="Inorganic Chemistry"> 
+        <strong>Inorganic Chemistry</strong>
+        <div class="small">Periodic trends, bonding, compounds</div>
+      </div>
+      <div class="topic-card" data-topic="Linear Algebra"> 
+        <strong>Linear Algebra</strong>
+        <div class="small">Vectors, matrices, eigenvalues</div>
+      </div>
+    </div>
+
+    <div style="margin-top:12px">
+      <button class="btn" id="startWithSelected">Start with selected topic</button>
+      <button class="btn ghost" id="startDefault">Start default (Calculus)</button>
+    </div>
+    <div id="menuNote" class="muted small" style="margin-top:8px">Selected: <span id="selectedTopic">Calculus</span></div>
+  </div>
+
+  <!-- ====== QUIZ PAGE ====== -->
+  <div id="quizView" class="card page hidden">
+    <h2 style="margin-top:0">Intake Quiz — <span id="currentTopicLabel">Calculus</span></h2>
+    <p class="muted">This quick quiz captures prior knowledge and learning style.</p>
+    <div id="intakeArea" style="margin-top:8px">
+      <label class="small">Your name</label>
+      <input id="userName" class="input" placeholder="e.g., Rithvick" />
+      <hr style="margin:10px 0;border:none;border-top:1px solid #eef2ff"/>
+      <div id="quizQuestions"></div>
+      <div style="display:flex;gap:8px;margin-top:10px">
+        <button class="btn" id="submitIntake">Generate my 30-day plan</button>
+        <button class="btn ghost" id="backToMenu">Back to Menu</button>
+      </div>
+    </div>
+    <div style="margin-top:10px" id="intakeNotes" class="muted small"></div>
+  </div>
+
+  <!-- ====== PLAN PAGE ====== -->
+  <div id="planView" class="card page hidden">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+      <div>
+        <h2 style="margin:0">30-day Syllabus — <span id="planTopicLabel">Calculus</span></h2>
+        <div class="small" id="planSummary">No plan yet — complete the intake.</div>
+      </div>
+      <div>
+        <div class="small">Progress</div>
+        <div class="progress" style="width:180px"><i id="progressBar"></i></div>
+      </div>
+    </div>
+
+    <div class="plan-list card" id="planList" style="padding:12px;background:transparent;box-shadow:none"></div>
+
+    <hr />
+    <div style="display:flex;gap:8px;align-items:center;justify-content:space-between">
+      <div>
+        <button class="btn ghost" id="exportLog">Export Activity Log</button>
+        <button class="btn ghost" id="clearData">Reset Demo</button>
+      </div>
+      <div>
+        <button class="btn" id="goToCredit">Go to Credit</button>
+      </div>
+    </div>
+
+    <div style="margin-top:16px" class="card">
+      <h3 style="margin-top:0">Daily Efficiency Graph</h3>
+      <div class="small muted">Shows how efficiently you completed daily tasks (higher is better).</div>
+      <canvas id="effCanvas" width="800" height="160"></canvas>
+    </div>
+
+    <div style="margin-top:16px" class="card">
+      <h3 style="margin-top:0">Activity Log (local only)</h3>
+      <div id="activityLog" class="log">No actions yet.</div>
+    </div>
+  </div>
+
+  <!-- ====== CREDIT PAGE ====== -->
+  <div id="creditView" class="card page hidden">
+    <h2 style="margin-top:0">Credit & Badge</h2>
+    <p class="muted">This credit is generated client-side after completing required checks.</p>
+
+    <div style="margin-top:12px">
+      <label class="small">Learner name</label>
+      <input id="creditName" class="input" placeholder="Learner name (will default to intake name)" />
+      <div style="display:flex;gap:8px;margin-top:10px;align-items:center">
+        <button class="btn" id="downloadCredit">Download Credit</button>
+        <button class="btn ghost" id="snapshotBtn">Optional: Take snapshot</button>
+      </div>
+      <div id="creditNotes" class="muted small" style="margin-top:8px"></div>
+    </div>
+
+    <hr style="margin:16px 0" />
+    <div>
+      <h3 style="margin-top:0">Credit Preview (client side)</h3>
+      <div class="muted small">Credit will be created as a PNG and downloaded locally.</div>
+    </div>
+  </div>
+
+  <footer>
+    <small>SKILL PILOT — Prototype demo • All data remains in your browser (localStorage).</small>
+  </footer>
+</div>
+
+<!-- Hidden area for dynamic day UI -->
+<template id="dayTemplate">
+  <div class="day">
+    <div style="flex:1">
+      <h3>Day __DAY__ — <span class="small subtopic">__SUBTOPIC__</span></h3>
+      <div class="small content-links">Content: <a href="#" target="_blank" class="contentLink">Read: Intro</a> <a href="#" class="contentLink">Video</a></div>
+      <div style="margin-top:8px">
+        <div class="small">Practice problem</div>
+        <div class="muted problemText" style="margin:6px 0">__PROBLEM__</div>
+        <div style="display:flex;gap:8px">
+          <button class="btn startBtn">Start</button>
+          <button class="btn ghost verifyBtn">Micro-check</button>
+        </div>
+      </div>
+    </div>
+    <div style="width:320px;min-width:240px">
+      <label class="small">Your numeric answer</label>
+      <input class="input answerInput" placeholder="e.g., 12.34" />
+      <label class="small" style="margin-top:8px">Explain your answer (short)</label>
+      <textarea class="input explanationInput" placeholder="Write how you solved it..."></textarea>
+      <div style="display:flex;gap:8px;margin-top:8px">
+        <button class="btn submitBtn">Submit</button>
+        <button class="btn ghost struggleBtn">I'm struggling</button>
+      </div>
+      <div style="margin-top:8px" class="small resultText"></div>
+    </div>
+  </div>
+</template>
+
+<script>
+/* ========= Prototype logic adapted per user instruction =========
+ - Renamed to SKILL PILOT
+ - 'certificate' -> 'credit' everywhere
+ - Added Menu page for topic selection (4 topics)
+ - Each topic has its own syllabus & quiz mapping
+ - Added a simple daily efficiency graph updated as days are completed
+ - Views: #/menu, #/quiz, #/plan, #/credit
+ - Kept original logic otherwise
+*/
+
+// ---------- Utilities ----------
+const qs = sel => document.querySelector(sel);
+const qsa = sel => Array.from(document.querySelectorAll(sel));
+const rand = (a,b) => Math.floor(Math.random()*(b-a+1))+a;
+const approxEqual = (a,b,tol=0.05) => Math.abs(a-b) <= Math.abs(b)*tol + tol; // relative + absolute tolerance
+
+// ---------- Topic-specific syllabus & quiz bank ----------
+const SYLLABI = {
+  "Calculus": [
+    "Limits & continuity","Derivative basics","Rules of differentiation","Applications of derivatives",
+    "Integration basics","Techniques of integration","Applications of integrals","Series & sequences",
+    "Multivariable fundamentals","Practice & mixed problems"
+  ],
+  "Thermodynamics": [
+    "Basic concepts & units","Zeroth & First law","Second law & entropy","Thermodynamic properties",
+    "Processes (isothermal, adiabatic)","Power cycles","Refrigeration cycles","Heat transfer basics",
+    "Real gases & equations of state","Practice & mixed problems"
+  ],
+  "Inorganic Chemistry": [
+    "Periodic trends","Atomic structure","Chemical bonding","Coordination compounds",
+    "Transition metals","Acids & bases","Solid state","Reaction mechanisms",
+    "Group chemistry highlights","Practice & mixed problems"
+  ],
+  "Linear Algebra": [
+    "Vectors & spaces","Matrix operations","Determinants","Systems of linear equations",
+    "Eigenvalues & eigenvectors","Diagonalization","Inner product spaces","Orthogonality",
+    "Applications (PCA etc.)","Practice & mixed problems"
+  ]
+};
+
+const QUIZ_BANK = {
+  "Calculus": [
+    {id:"k1", type:"knowledge", q:"Derivative: d/dx (x^2) = ?", answer: "2x", kind:"symbolic"},
+    {id:"k2", type:"knowledge", q:"What is the derivative of sin(x)? (write sin or cos)", answer: "cos", kind:"text"},
+    {id:"k3", type:"knowledge", q:"Integral: ∫ 2x dx = ? (provide expression)", answer: "x^2", kind:"symbolic"},
+    {id:"k4", type:"knowledge", q:"Limit: lim_{x→0} sin(x)/x = ?", answer: "1", kind:"numeric"}
+  ],
+  "Thermodynamics": [
+    {id:"k1", type:"knowledge", q:"Which law introduces entropy?", answer: "Second", kind:"text"},
+    {id:"k2", type:"knowledge", q:"Units of energy commonly used in thermodynamics (J or cal)?", answer: "J", kind:"text"},
+    {id:"k3", type:"knowledge", q:"Is internal energy a state function? (yes/no)", answer: "yes", kind:"text"},
+    {id:"k4", type:"knowledge", q:"Ideal gas law: PV = nRT — what does R represent? (short)", answer: "constant", kind:"text"}
+  ],
+  "Inorganic Chemistry": [
+    {id:"k1", type:"knowledge", q:"What is the group number for halogens? (number)", answer: "17", kind:"numeric"},
+    {id:"k2", type:"knowledge", q:"Are ionic bonds generally between metals and nonmetals? (yes/no)", answer: "yes", kind:"text"},
+    {id:"k3", type:"knowledge", q:"What is coordination number in complexes? (short)", answer: "number", kind:"text"},
+    {id:"k4", type:"knowledge", q:"Periodic trend: atomic radius across a period — increase or decrease?", answer: "decrease", kind:"text"}
+  ],
+  "Linear Algebra": [
+    {id:"k1", type:"knowledge", q:"Solve: 2x + 3y = 0 — is this a linear equation? (yes/no)", answer: "yes", kind:"text"},
+    {id:"k2", type:"knowledge", q:"A square matrix has determinant nonzero -> is it invertible? (yes/no)", answer: "yes", kind:"text"},
+    {id:"k3", type:"knowledge", q:"Eigenvectors correspond to what relation? (A v = λ v) — what symbol is λ? (short)", answer: "scalar", kind:"text"},
+    {id:"k4", type:"knowledge", q:"Rank of identity matrix of size 3 is?", answer: "3", kind:"numeric"}
+  ]
+};
+
+// Learning-style items (shared)
+const STYLE_ITEMS = [
+  {id:"l1", q:"I learn best by watching video lectures."},
+  {id:"l2", q:"I prefer reading text and solved examples."},
+  {id:"l3", q:"I like interactive problem solving and exercises."},
+  {id:"l4", q:"I remember things better when I explain them in words."}
+];
+
+// ---------- App state ----------
+let state = {
+  user: {name: "Guest"},
+  selectedTopic: "Calculus",
+  intake: null,
+  plan: [],
+  activityLog: [],
+  microChecksPassed: 0,
+  snapshot: null
+};
+
+const LS_KEY = "skillpilot_demo_v1";
+
+// ---------- Persistence ----------
+function saveState() { localStorage.setItem(LS_KEY, JSON.stringify(state)); }
+function loadState() { const raw = localStorage.getItem(LS_KEY); if(raw){ try{ state = JSON.parse(raw); }catch(e){console.warn(e);} } }
+loadState();
+
+// ---------- Activity logging ----------
+function logEvent(text) {
+  const t = new Date().toLocaleString();
+  state.activityLog.unshift(`[${t}] ${text}`);
+  renderActivityLog();
+  saveState();
+}
+function renderActivityLog() {
+  const el = qs("#activityLog");
+  if(!el) return;
+  el.innerText = state.activityLog.slice(0,200).join("\n") || "No actions yet.";
+}
+
+// ---------- Menu interactions ----------
+qs("#selectedTopic").innerText = state.selectedTopic || "Calculus";
+qsa(".topic-card").forEach(card=>{
+  card.addEventListener("click", ()=> {
+    const t = card.dataset.topic;
+    state.selectedTopic = t;
+    qs("#selectedTopic").innerText = t;
+    // visual feedback
+    qsa(".topic-card").forEach(c=>c.style.borderColor = "#eef6ff");
+    card.style.borderColor = "#cbe4ff";
+  });
+});
+qs("#startWithSelected").addEventListener("click", ()=> {
+  if(!state.selectedTopic) state.selectedTopic = "Calculus";
+  startTopic(state.selectedTopic);
+  window.location.hash = "#/quiz";
+});
+qs("#startDefault").addEventListener("click", ()=> {
+  startTopic("Calculus");
+  window.location.hash = "#/quiz";
+});
+qs("#backToMenu").addEventListener("click", ()=> { window.location.hash = "#/menu"; });
+
+// central initializer for selected topic
+function startTopic(topic) {
+  state.selectedTopic = topic;
+  qs("#currentTopicLabel").innerText = topic;
+  qs("#planTopicLabel").innerText = topic;
+  // prepare quiz questions for topic
+  renderIntake(); // will use QUIZ_BANK based on selectedTopic
+  logEvent(`Selected topic: ${topic}`);
+  saveState();
+}
+
+// ---------- Intake quiz rendering ----------
+function renderIntake() {
+  const topic = state.selectedTopic || "Calculus";
+  qs("#currentTopicLabel").innerText = topic;
+  const container = qs("#quizQuestions");
+  if(!container) return;
+  container.innerHTML = "";
+  // add knowledge q's from QUIZ_BANK
+  const knowledge = QUIZ_BANK[topic] || QUIZ_BANK["Calculus"];
+  knowledge.forEach(it => {
+    const wrapper = document.createElement("div");
+    wrapper.style.marginBottom = "8px";
+    wrapper.innerHTML = `<div class="small">${it.q}</div><input data-id="${it.id}" class="input answerQ" placeholder="Answer (text allowed)"/>`;
+    container.appendChild(wrapper);
+  });
+  // add learning style items
+  STYLE_ITEMS.forEach(it => {
+    const wrapper = document.createElement("div");
+    wrapper.style.marginBottom = "8px";
+    wrapper.innerHTML = `<div class="small">${it.q}</div><div style="margin-top:6px"><select data-id="${it.id}" class="input styleQ">
+      <option value="3">Neutral</option>
+      <option value="5">Strongly agree</option>
+      <option value="4">Agree</option>
+      <option value="2">Disagree</option>
+      <option value="1">Strongly disagree</option>
+    </select></div>`;
+    container.appendChild(wrapper);
+  });
+}
+renderIntake();
+
+// ---------- Intake submission ----------
+qs("#submitIntake").addEventListener("click", () => {
+  handleIntakeSubmission(true);
+});
+
+// central intake handler
+function handleIntakeSubmission(navigateAfter=false) {
+  const name = qs("#userName").value.trim() || state.user.name || "Guest";
+  state.user.name = name;
+  qs("#userNameDisplay").innerText = name;
+  const answers = {};
+  qsa(".answerQ").forEach(inp => answers[inp.dataset.id] = (inp.value||"").trim());
+  qsa(".styleQ").forEach(sel => answers[sel.dataset.id] = parseInt(sel.value||3));
+  // score knowledge
+  const knowledge = QUIZ_BANK[state.selectedTopic] || QUIZ_BANK["Calculus"];
+  let score = 0;
+  for(const k of knowledge) {
+    const a = (answers[k.id]||"").toLowerCase().replace(/\s+/g,"");
+    const expected = (k.answer||"").toLowerCase().replace(/\s+/g,"");
+    if(k.kind==="numeric") {
+      if(Number(a) === Number(expected)) score++;
+    } else {
+      if(a.includes(expected) || expected.includes(a)) score++;
+    }
+  }
+  // learning style aggregation
+  const style = {
+    video: answers.l1,
+    reading: answers.l2,
+    interactive: answers.l3,
+    explain: answers.l4
+  };
+  state.intake = {score, style, name, topic: state.selectedTopic};
+  logEvent(`Intake submitted for ${state.selectedTopic} — score ${score}`);
+  generatePlan();
+  renderPlan();
+  saveState();
+  if(navigateAfter) window.location.hash = "#/plan";
+}
+
+// ---------- Plan generation (topic aware) ----------
+function generatePlan() {
+  if(!state.intake) return;
+  const topic = state.intake.topic || state.selectedTopic || "Calculus";
+  const syllabus = SYLLABI[topic] || SYLLABI["Calculus"];
+  const s = state.intake.score;
+  let difficulty = "intermediate";
+  if(s <= 1) difficulty = "beginner";
+  if(s >= 3) difficulty = "advanced";
+  const pref = Object.entries(state.intake.style).sort((a,b)=>b[1]-a[1])[0][0];
+  const plan = [];
+  for(let i=1;i<=30;i++){
+    const top = syllabus[(i-1) % syllabus.length];
+    const dayDifficulty = (i <= 8 ? "easy" : i <= 20 ? "medium" : "hard");
+    const contentLinks = generateContentLinks(top,pref,dayDifficulty);
+    const problem = generateRandomProblemForTopic(topic, top, dayDifficulty);
+    plan.push({
+      day:i,
+      topic: top,
+      dayDifficulty,
+      contentLinks,
+      problem,
+      startedAt: null,
+      completed:false,
+      attempts: [],
+      struggle:false
+    });
+  }
+  state.plan = plan;
+  state.microChecksPassed = 0;
+  logEvent(`Generated 30-day plan for ${topic} (difficulty ${difficulty}; pref ${pref})`);
+  saveState();
+}
+
+// content links generator (same)
+function generateContentLinks(topic,pref,diff) {
+  const txt = `https://example.com/read/${encodeURIComponent(topic)}`;
+  const vid = `https://example.com/video/${encodeURIComponent(topic)}`;
+  const inter = `https://example.com/interactive/${encodeURIComponent(topic)}`;
+  if(pref === "video") return [{type:"video",url:vid},{type:"text",url:txt},{type:"interactive",url:inter}];
+  if(pref === "reading") return [{type:"text",url:txt},{type:"interactive",url:inter},{type:"video",url:vid}];
+  if(pref === "interactive") return [{type:"interactive",url:inter},{type:"video",url:vid},{type:"text",url:txt}];
+  return [{type:"text",url:txt},{type:"video",url:vid},{type:"interactive",url:inter}];
+}
+
+// problem generator per topic (keeps simple numeric problems for auto-grade)
+function generateRandomProblemForTopic(topic, subtopic, difficulty) {
+  // keep generic calculus-style numeric problems if topic is Calculus or Linear Algebra,
+  // otherwise use simple parametric numeric checks suited to the topic (for demo).
+  if(topic === "Calculus") {
+    return generateCalculusProblem(difficulty);
+  }
+  if(topic === "Thermodynamics") {
+    // simple heat/work numeric problems
+    const Q = rand(10,120);
+    const eff = rand(20,50);
+    const answer = Number(((Q * eff)/100).toFixed(3));
+    return { type:"thermo", text:`If heat input Q = ${Q} kJ and efficiency = ${eff}%, energy output = ? (kJ)`, answer };
+  }
+  if(topic === "Inorganic Chemistry") {
+    const mass = rand(10,100);
+    const percent = rand(20,80);
+    const answer = Number(((mass * percent)/100).toFixed(3));
+    return { type:"chem", text:`If sample mass = ${mass} g and percent composition = ${percent}%, mass of element = ? (g)`, answer };
+  }
+  // Linear Algebra fallback: simple numeric
+  return generateCalculusProblem(difficulty);
+}
+
+function generateCalculusProblem(difficulty) {
+  const type = Math.random() < 0.6 ? "derivative" : "integral";
+  let a = rand(1,9); let b = rand(1,9);
+  if(difficulty==="hard"){ a = rand(2,12); b = rand(2,12); }
+  if(type==="derivative") {
+    const n = rand(1,4); const x0 = rand(1,5); const coeff = rand(1,6);
+    const value = coeff * n * Math.pow(x0, n-1);
+    return { type, text: `Find d/dx of ${coeff}x^${n} and evaluate at x=${x0}. Give numeric value.`, answer: Number(value.toFixed(5)) };
+  } else {
+    const n = rand(0,3); const coeff = rand(1,6); const upper = b;
+    const value = coeff * Math.pow(upper, n+1) / (n+1);
+    return { type, text: `Compute ∫0^${upper} ${coeff}x^${n} dx (give numeric value).`, answer: Number(value.toFixed(5)) };
+  }
+}
+
+// ---------- Render plan UI ----------
+function renderPlan() {
+  const planListRoot = qs("#planList");
+  if(!planListRoot) return;
+  planListRoot.innerHTML = "";
+  if(!state.plan || state.plan.length===0){
+    qs("#planSummary").innerText = "No plan yet — complete the intake.";
+    qs("#statusBadge").innerText = "Not started";
+    return;
+  }
+  qs("#planSummary").innerText = `${state.plan.length} days generated • Topic: ${state.intake.topic}`;
+  qs("#planTopicLabel").innerText = state.intake.topic;
+  const template = qs("#dayTemplate").innerHTML;
+  state.plan.forEach(day => {
+    let html = template.replace(/__DAY__/g, day.day).replace(/__SUBTOPIC__/g, day.topic).replace(/__PROBLEM__/g, day.problem.text);
+    const frag = document.createElement("div");
+    frag.innerHTML = html;
+    const node = frag.firstElementChild;
+    const contentEls = node.querySelectorAll(".contentLink");
+    day.contentLinks.forEach((c,i) => {
+      if(contentEls[i]) { contentEls[i].href = day.contentLinks[i].url; contentEls[i].innerText = `${day.contentLinks[i].type}`; }
+    });
+
+    const startBtn = node.querySelector(".startBtn");
+    const submitBtn = node.querySelector(".submitBtn");
+    const struggleBtn = node.querySelector(".struggleBtn");
+    const verifyBtn = node.querySelector(".verifyBtn");
+    const answerInput = node.querySelector(".answerInput");
+    const explanationInput = node.querySelector(".explanationInput");
+    const resultText = node.querySelector(".resultText");
+
+    startBtn.addEventListener("click", () => {
+      if(!day.startedAt) { day.startedAt = Date.now(); logEvent(`Day ${day.day} started`); resultText.innerHTML = `<span class="small">Started — timer set. Minimum time required before submit: <b>20s</b>.</span>`; saveState(); renderPlan(); updateProgress(); }
+      else resultText.innerHTML = `<span class="small">Already started at ${new Date(day.startedAt).toLocaleTimeString()}</span>`;
+    });
+
+    verifyBtn.addEventListener("click", ()=> { runMicroCheck(day, node); });
+
+    submitBtn.addEventListener("click", ()=>{
+      if(!day.startedAt) { resultText.innerHTML = `<span style="color:var(--danger)">Please press Start before submitting.</span>`; return; }
+      const elapsed = (Date.now() - day.startedAt)/1000;
+      if(elapsed < 20) { resultText.innerHTML = `<span style="color:var(--danger)">You spent ${Math.round(elapsed)}s — please spend at least 20s on the task.</span>`; return; }
+      const ans = Number(answerInput.value);
+      if(isNaN(ans)) { resultText.innerHTML = `<span style="color:var(--danger)">Numeric answer required.</span>`; return; }
+      const explanation = (explanationInput.value||"").trim();
+      if(explanation.length < 30) { resultText.innerHTML = `<span style="color:var(--danger)">Please provide a brief explanation (≥30 chars).</span>`; return; }
+      const correct = approxEqual(ans, day.problem.answer, 0.06);
+      day.attempts.push({time:Date.now(), elapsed, ans, explanation, correct});
+      if(correct) { day.completed = true; resultText.innerHTML = `<span style="color:var(--success)">Correct — Day marked complete ✅</span>`; logEvent(`Day ${day.day} completed (ans ${ans})`);
+        if(Math.random() < 0.18) resultText.innerHTML += `<div class="small" style="margin-top:6px">A micro-check is required before final credit. Click 'Micro-check'.</div>`;
+      } else { resultText.innerHTML = `<span style="color:var(--danger)">Incorrect (expected ${day.problem.answer}). You can retry.</span>`; logEvent(`Day ${day.day} attempt incorrect (ans ${ans})`); }
+      saveState(); renderPlan(); updateProgress(); drawEfficiencyGraph();
+    });
+
+    struggleBtn.addEventListener("click", ()=>{ day.struggle = true; logEvent(`Day ${day.day}: student clicked 'I'm struggling'`); resultText.innerHTML = `<span class="small">We flagged this day as struggling. In production you'd offer hints or mentor help.</span>`; saveState(); renderPlan(); });
+
+    planListRoot.appendChild(node);
+  });
+  updateProgress();
+  qs("#statusBadge").innerText = `In progress`;
+  drawEfficiencyGraph();
+}
+
+// ---------- Micro-check logic ----------
+function runMicroCheck(day, node) {
+  const micro = generateRandomProblemForTopic(state.intake.topic, day.topic, "easy");
+  const answer = prompt(`Micro-check: ${micro.text}\nEnter numeric answer:`);
+  if(answer === null) return;
+  const num = Number(answer);
+  if(isNaN(num)) { alert("Please enter a numeric answer."); return; }
+  if(approxEqual(num, micro.answer, 0.06)) { state.microChecksPassed = (state.microChecksPassed||0) + 1; alert("Micro-check passed ✅"); logEvent(`Micro-check passed for day ${day.day}`); saveState(); updateProgress(); maybeEnableCredit(); }
+  else { alert("Micro-check incorrect — try again later."); logEvent(`Micro-check failed for day ${day.day}`); }
+}
+
+// ---------- Progress & credit gating ----------
+function updateProgress() {
+  const total = state.plan.length || 30;
+  const done = (state.plan.filter(d=>d.completed).length || 0);
+  const percent = Math.round(done/total*100);
+  const progressBar = qs("#progressBar"); if(progressBar) progressBar.style.width = percent + "%";
+  const badge = qs("#statusBadge"); if(badge) badge.innerText = `${done}/${total} completed`;
+  maybeEnableCredit();
+}
+function maybeEnableCredit() {
+  const done = state.plan.filter(d=>d.completed).length;
+  const microOk = (state.microChecksPassed || 0) >= 4 || done === state.plan.length;
+  const eligible = done === state.plan.length && microOk;
+  const notes = qs("#creditNotes");
+  if(notes) {
+    if(eligible) notes.innerText = "Eligible for credit: all days completed and micro-checks passed.";
+    else notes.innerText = `Not eligible yet. Completed ${done}/${state.plan.length}. Micro-checks passed: ${state.microChecksPassed||0}.`;
+  }
+  const creditBtn = qs("#downloadCredit"); if(creditBtn) creditBtn.disabled = !eligible;
+  if(eligible && qs("#statusBadge")) { qs("#statusBadge").innerText = "Ready for credit 🎉"; logEvent("User became eligible for credit"); }
+}
+
+// ---------- Credit generation (canvas -> PNG) ----------
+qs("#downloadCredit").addEventListener("click", ()=> {
+  const fallbackName = state.user.name || "Learner";
+  const name = (qs("#creditName").value.trim() || fallbackName);
+  const date = new Date().toLocaleDateString();
+  generateCreditImage(name, date);
+});
+
+function generateCreditImage(name, dateStr) {
+  const w = 1200, h = 900;
+  const c = document.createElement("canvas");
+  c.width = w; c.height = h;
+  const ctx = c.getContext("2d");
+  ctx.fillStyle = "#f8fafc"; ctx.fillRect(0,0,w,h);
+  ctx.fillStyle = "#111827"; ctx.font = "48px serif"; ctx.textAlign = "center";
+  ctx.fillText("Credit of Completion", w/2, 140);
+  ctx.font = "22px sans-serif"; ctx.fillStyle = "#374151";
+  ctx.fillText(`This certifies that`, w/2, 220);
+  ctx.font = "bold 42px sans-serif"; ctx.fillStyle = "#0f172a";
+  ctx.fillText(name, w/2, 300);
+  ctx.font = "20px sans-serif"; ctx.fillStyle = "#374151";
+  ctx.fillText(`has completed the 30-day personalized pathway on ${state.intake.topic} (prototype)`, w/2, 360);
+  ctx.fillText(`Date: ${dateStr}`, w/2, 420);
+  ctx.fillStyle = "#60a5fa"; ctx.fillRect(w/2 - 140, 470, 280, 120);
+  ctx.fillStyle = "#fff"; ctx.font = "26px sans-serif"; ctx.fillText("SKILL PILOT Credit Badge", w/2, 540);
+  ctx.fillStyle = "#94a3b8"; ctx.font = "16px sans-serif"; ctx.fillText("Prototype Copilot — client-side credit", w/2, 740);
+  if(state.snapshot) {
+    const img = new Image();
+    img.onload = () => { const iw = 160, ih = 120; ctx.drawImage(img, 60, h - ih - 60, iw, ih); finalizeDownload(); };
+    img.src = state.snapshot;
+  } else finalizeDownload();
+  function finalizeDownload() {
+    c.toBlob(blob => {
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url; a.download = `credit_${name.replace(/\s+/g,"_")}.png`;
+      document.body.appendChild(a); a.click(); a.remove();
+      URL.revokeObjectURL(url); logEvent("Credit downloaded");
+    });
+  }
+}
+
+// ---------- Export log & reset ----------
+qs("#exportLog").addEventListener("click", ()=>{
+  const txt = state.activityLog.join("\n");
+  const blob = new Blob([txt], {type:"text/plain"});
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob); a.download = `activity_log_${Date.now()}.txt`;
+  document.body.appendChild(a); a.click(); a.remove();
+});
+qs("#clearData").addEventListener("click", ()=>{
+  if(!confirm("Reset demo data (clears localStorage)?")) return;
+  localStorage.removeItem(LS_KEY);
+  location.reload();
+});
+
+// ---------- Init rendering ----------
+renderActivityLog();
+if(state.plan && state.plan.length) { renderPlan(); qs("#userNameDisplay").innerText = state.user.name || "Guest"; } else qs("#planSummary").innerText = "No plan yet — complete the intake.";
+updateProgress();
+saveState();
+
+// On page unload, save
+window.addEventListener("beforeunload", saveState);
+
+// ---------- Optional: Webcam snapshot (privacy note) ----------
+qs("#snapshotBtn").addEventListener("click", takeSnapshotIfAllowed);
+async function takeSnapshotIfAllowed() {
+  if(!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { alert("Webcam not available in this browser."); return; }
+  if(!confirm("Optional: take a quick webcam snapshot for verification (local-only). Proceed?")) return;
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({video:true});
+    const video = document.createElement("video"); video.srcObject = stream; await video.play();
+    const canvas = document.createElement("canvas");
+    canvas.width = video.videoWidth || 320; canvas.height = video.videoHeight || 240;
+    const ctx = canvas.getContext("2d"); ctx.drawImage(video,0,0,canvas.width,canvas.height);
+    const data = canvas.toDataURL("image/png"); state.snapshot = data; logEvent("Snapshot captured (local only)");
+    stream.getTracks().forEach(t=>t.stop()); saveState(); alert("Snapshot saved (local-only). It will be added to your credit preview.");
+  } catch(e) { alert("Snapshot failed or permission denied."); }
+}
+
+// ---------- Router (hash-based) ----------
+function setActiveNav() {
+  const hash = location.hash || "#/menu";
+  qsa("nav a").forEach(a => a.classList.remove("active"));
+  if(hash.startsWith("#/menu")) qs("#navMenu").classList.add("active");
+  if(hash.startsWith("#/quiz")) qs("#navQuiz").classList.add("active");
+  if(hash.startsWith("#/plan")) qs("#navPlan").classList.add("active");
+  if(hash.startsWith("#/credit")) qs("#navCredit").classList.add("active");
+}
+function showView() {
+  const hash = location.hash || "#/menu";
+  qsa(".page").forEach(p => p.classList.add("hidden"));
+  if(hash.startsWith("#/menu")) qs("#menuView").classList.remove("hidden");
+  else if(hash.startsWith("#/quiz")) { qs("#quizView").classList.remove("hidden"); renderIntake(); }
+  else if(hash.startsWith("#/plan")) { qs("#planView").classList.remove("hidden"); renderPlan(); renderActivityLog(); }
+  else if(hash.startsWith("#/credit")) { qs("#creditView").classList.remove("hidden"); qs("#creditName").value = state.user.name || ""; maybeEnableCredit(); }
+  else location.hash = "#/menu";
+  setActiveNav();
+}
+window.addEventListener("hashchange", showView);
+showView();
+
+// On page load actions
+if(!location.hash) location.hash = "#/menu";
+
+// ---------- Efficiency graph (simple implementation) ----------
+function drawEfficiencyGraph() {
+  const canvas = qs("#effCanvas");
+  if(!canvas) return;
+  const ctx = canvas.getContext("2d");
+  ctx.clearRect(0,0,canvas.width,canvas.height);
+  const w = canvas.width, h = canvas.height;
+  // compute efficiency array (30 values)
+  const arr = state.plan.map(d => {
+    if(!d.attempts || d.attempts.length===0) return 0;
+    const last = d.attempts[d.attempts.length-1];
+    const elapsed = last.elapsed || 120;
+    // efficiency heuristic: ideal between 20s and 90s -> map to 80-100, too long -> lower
+    let eff = 100 - Math.max(0, elapsed - 30);
+    if(!last.correct) eff = Math.max(10, eff - 40);
+    eff = Math.max(0, Math.min(100, Math.round(eff)));
+    return eff;
+  });
+  // draw axes
+  ctx.strokeStyle = "#e6eefc"; ctx.lineWidth = 1;
+  ctx.fillStyle = "#0f172a";
+  // grid lines
+  for(let i=0;i<=4;i++){
+    const y = (h/4)*i;
+    ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke();
+  }
+  // plot line for last N days (show all 30 but downsample if needed)
+  const points = arr.map((v,i)=>({x: (i/(arr.length-1||1))*(w-40)+20, y: h - (v/100)*(h-30) - 10, v}));
+  // draw area
+  ctx.beginPath();
+  points.forEach((p,i)=> i===0?ctx.moveTo(p.x,p.y):ctx.lineTo(p.x,p.y));
+  ctx.strokeStyle = "#2563eb"; ctx.lineWidth = 2; ctx.stroke();
+  // dots
+  points.forEach(p=>{ ctx.fillStyle = "#2563eb"; ctx.beginPath(); ctx.arc(p.x,p.y,3,0,Math.PI*2); ctx.fill(); });
+  // labels for recent non-zero values (helpful)
+  ctx.fillStyle = "#374151"; ctx.font = "12px sans-serif";
+  const recent = points.slice(-7);
+  recent.forEach((p,i)=> { ctx.fillText(p.v, p.x-8, p.y-10); });
+}
+
+// ensure graph redraw on demand
+window.addEventListener("resize", ()=> setTimeout(drawEfficiencyGraph,120));
+
+</script>
+</body>
+</html>
